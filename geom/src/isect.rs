@@ -3,15 +3,15 @@ use core::{
     iter::zip,
 };
 
+use retrofire_core::geom::Mesh3;
+#[cfg(feature = "std")]
+use retrofire_core::geom::Sphere;
 use retrofire_core::{assert_approx_eq, mat};
 use retrofire_core::{
     geom::{Edge, Line2, Mesh, Plane3, Pos, Ray, Ray2, Ray3, Tri},
     math::{ApproxEq, Mat2, Mat3, Point2, Point3, vec2, vec3},
     render::{Model, Obj, World, scene::BBox},
 };
-
-#[cfg(feature = "std")]
-use retrofire_core::geom::Sphere;
 
 /// Trait for finding intersection points of geometric objects.
 pub trait Intersect<T> {
@@ -359,12 +359,12 @@ impl<B> Intersect<Sphere<B>> for Ray3<B> {
 
 pub type RayMeshIntersect3<B> = Option<(f32, Point3<B>, usize)>;
 
-impl<A: Clone, B> Intersect<Mesh<A, B>> for Ray3<B> {
+impl<A: Clone, B> Intersect<Mesh3<A, B>> for Ray3<B> {
     type Result = RayMeshIntersect3<B>;
 
     /// Returns the closest intersection of `self` and a mesh, or `None` if
     /// they do not intersect.
-    fn intersect(&self, mesh: &Mesh<A, B>) -> Self::Result {
+    fn intersect(&self, mesh: &Mesh3<A, B>) -> Self::Result {
         zip(mesh.faces(), 0..)
             .filter_map(|(face, i)| {
                 let (t, pt) = self.intersect(&face)?;
