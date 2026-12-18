@@ -1,12 +1,13 @@
 //! Rendering context and parameters.
 
+use alloc::alloc::Allocator;
 use core::cmp::Ordering;
 
 use crate::math::{Color4, rgba};
 
 /// Context and parameters used by the renderer.
-#[derive(Clone, Debug)]
-pub struct Context {
+#[derive(Clone)]
+pub struct Context<'alloc> {
     /// The color with which to fill the color buffer to clear it, if any.
     ///
     /// If rendered geometry always fills the entire frame, `color_clear`
@@ -58,6 +59,8 @@ pub struct Context {
     /// support depth writes.
     pub depth_write: bool,
 
+    pub allocator: &'alloc dyn Allocator,
+
     /// Collecting rendering statistics.
     #[cfg(feature = "stats")]
     pub stats: core::cell::RefCell<super::Stats>,
@@ -77,7 +80,7 @@ pub enum FaceCull {
     Back,
 }
 
-impl Context {
+impl Context<'_> {
     /// Compares the reciprocal depth value `new` to `curr` and returns
     /// whether `new` passes the depth test specified by `self.depth_test`.
     /// If `self.depth_test` is `None`, always returns `true`.
@@ -98,9 +101,22 @@ impl Context {
             _ => false,
         }
     }
+
+    pub fn with_allocator<'a>(self, alloc: &'a dyn Allocator) -> Context<'a> {
+        Context {
+            color_clear: self.color_clear,
+            color_write: self.color_write,
+            depth_clear: self.depth_clear,
+            depth_write: self.depth_write,
+            depth_sort: self.depth_sort,
+            depth_test: self.depth_test,
+            face_cull: self.face_cull,
+            allocator: alloc,
+        }
+    }
 }
 
-impl Default for Context {
+impl Default for Context<'static> {
     /// Creates a rendering context with default settings.
     ///
     /// The default values are:
@@ -120,6 +136,7 @@ impl Default for Context {
             color_write: true,
             depth_test: Some(Ordering::Less),
             depth_write: true,
+            allocator: &alloc::alloc::Global,
             #[cfg(feature = "stats")]
             stats: super::Stats::new().into(),
         }

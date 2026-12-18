@@ -34,6 +34,8 @@ sdl2 = { version = "0.35.2", optional = true }
 wasm-bindgen = { version = "0.2.92", optional = true }
 console_error_panic_hook = { version = "0.1.7", optional = true }
 
+bumpalo = { git = "https://github.com/fitzgen/bumpalo.git" }
+
 [dependencies.web-sys]
 version = "0.3.69"
 optional = true

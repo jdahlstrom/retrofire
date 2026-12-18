@@ -31,7 +31,7 @@ pub fn font_6x10() -> Atlas<Color3> {
 
 /// Per-frame state. The window run method passes an instance of `Frame`
 /// to the callback function on every iteration of the main loop.
-pub struct Frame<'a, Win, Buf> {
+pub struct Frame<'a, 'ctx, Win, Buf> {
     /// Elapsed time since the start of the first frame.
     pub t: Duration,
     /// Elapsed time since the start of the previous frame.
@@ -41,11 +41,11 @@ pub struct Frame<'a, Win, Buf> {
     /// Reference to the window object.
     pub win: &'a mut Win,
     /// Rendering context and config.
-    pub ctx: &'a mut Context,
+    pub ctx: &'a mut Context<'ctx>,
 }
 
 impl<Win, Fmt, Cbuf, Zbuf>
-    Frame<'_, Win, &RefCell<Framebuf<Colorbuf<Cbuf, Fmt>, Zbuf>>>
+    Frame<'_, '_, Win, &RefCell<Framebuf<Colorbuf<Cbuf, Fmt>, Zbuf>>>
 where
     Fmt: Copy,
     Cbuf: AsMutSlice2<Elem: Clone>,

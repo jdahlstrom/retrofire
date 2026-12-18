@@ -14,7 +14,7 @@ use sdl2::{
 use retrofire_core::{
     math::Color4,
     render::{Colorbuf, Context, Text, target},
-    util::pixfmt::{Rgb565, Rgba4444, Rgba8888},
+    util::pixfmt::{Rgb332, Rgb565, Rgba4444, Rgba5551, Rgba8888},
     util::{AsMutSlice2, Buf2, Dims, IntoPixel, MutSlice2, dims},
 };
 
@@ -22,7 +22,6 @@ use super::{Frame, font_6x10};
 
 #[cfg(feature = "stats")]
 use retrofire_core::render::Stats;
-use retrofire_core::util::pixfmt::{Rgb332, Rgba5551};
 
 #[cfg(not(feature = "stats"))]
 pub type Stats = ();
@@ -54,7 +53,7 @@ pub struct Window<PF> {
     /// Framebuffer pixel format.
     pub pixfmt: PF,
     /// Rendering context defaults.
-    pub ctx: Context,
+    pub ctx: Context<'static>,
 }
 
 /// Builder for creating `Window`s.
@@ -201,7 +200,9 @@ impl<PF: PixelFmt<Pixel = [u8; N]>, const N: usize> Window<PF> {
         let mut tex = tc.create_texture_streaming(PF::SDL_FMT, w, h)?;
 
         let mut zbuf = Buf2::new(dims);
-        let mut ctx = self.ctx.clone();
+
+        let alloc = bumpalo::Bump::new();
+        let mut ctx = self.ctx.with_allocator(&alloc);
 
         let mut fps = Text::new(font_6x10());
         fps.anchor = (2.0, 2.0).into();

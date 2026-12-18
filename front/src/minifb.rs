@@ -29,7 +29,7 @@ pub struct Window {
     /// The width and height of the window.
     pub dims: Dims,
     /// Rendering context defaults.
-    pub ctx: Context,
+    pub ctx: Context<'static>,
 }
 
 /// Builder for creating `Window`s.
@@ -45,7 +45,8 @@ pub type Framebuf<'a> = target::Framebuf<
     MutSlice2<'a, f32>,
 >;
 
-pub type Frame<'a> = super::Frame<'a, Window, &'a RefCell<Framebuf<'a>>>;
+pub type Frame<'a> =
+    super::Frame<'a, 'static, Window, &'a RefCell<Framebuf<'a>>>;
 
 impl Default for Builder<'_> {
     fn default() -> Self {

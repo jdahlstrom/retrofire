@@ -13,15 +13,18 @@
 //! doing it for every scanline individually.
 //!
 
-use alloc::vec::Vec;
+use alloc::{alloc::Allocator, vec::Vec};
 use core::{
     fmt::{Debug, Formatter},
     iter,
     mem::swap,
 };
 
-use crate::geom::{Edge, Tri, Vertex, vertex};
-use crate::math::{Lerp, ProjVec3};
+use crate::{
+    geom::{Edge, Tri, Vertex, vertex},
+    math::{Lerp, ProjVec3},
+    render::Context,
+};
 
 use view_frustum::{outcode, status};
 
@@ -46,6 +49,7 @@ pub trait Clip {
     fn clip<'a, I: IntoIterator<Item = Self, IntoIter: 'a>>(
         items: I,
         planes: &'a [ClipPlane],
+        ctx: &'a Context<'a>,
     ) -> impl Iterator<Item = Self>;
 }
 
@@ -175,10 +179,10 @@ impl ClipPlane {
     ///               `---__   \
     ///                     `---B
     /// ```
-    pub fn clip_simple_polygon<A: Lerp>(
+    pub fn clip_simple_polygon<Attr: Lerp, Alloc: Allocator>(
         &self,
-        verts_in: &[ClipVert<A>],
-        verts_out: &mut Vec<ClipVert<A>>,
+        verts_in: &[ClipVert<Attr>],
+        verts_out: &mut Vec<ClipVert<Attr>, Alloc>,
     ) {
         let [fst, .., lst] = verts_in else {
             return;
@@ -283,10 +287,10 @@ pub mod view_frustum {
 ///
 /// [^1]: Ivan Sutherland, Gary W. Hodgman: Reentrant Polygon Clipping.
 ///        Communications of the ACM, vol. 17, pp. 32–42, 1974
-pub fn clip_simple_polygon<'a, A: Lerp>(
+pub fn clip_simple_polygon<'a, Attr: Lerp, Alloc: Allocator>(
     planes: &[ClipPlane],
-    verts_in: &'a mut Vec<ClipVert<A>>,
-    verts_out: &'a mut Vec<ClipVert<A>>,
+    verts_in: &'a mut Vec<ClipVert<Attr>, Alloc>,
+    verts_out: &'a mut Vec<ClipVert<Attr>, Alloc>,
 ) {
     debug_assert!(verts_out.is_empty());
 
@@ -315,6 +319,7 @@ impl<A: Lerp> Clip for Edge<ClipVert<A>> {
     fn clip<'a, I>(
         edges: I,
         planes: &'a [ClipPlane],
+        _ctx: &'a Context<'a>,
     ) -> impl Iterator<Item = Self>
     where
         I: IntoIterator<Item = Self, IntoIter: 'a>,
@@ -372,6 +377,7 @@ impl<A: Lerp + 'static> Clip for Tri<ClipVert<A>> {
     fn clip<'a, I>(
         tris: I,
         planes: &'a [ClipPlane],
+        ctx: &'a Context<'a>,
     ) -> impl Iterator<Item = Self>
     where
         I: IntoIterator<Item = Self, IntoIter: 'a>,
@@ -381,9 +387,9 @@ impl<A: Lerp + 'static> Clip for Tri<ClipVert<A>> {
         // Clipping an N-gon against M planes can result in a polygon of at most
         // N+M sides, so for a triangle against a frustum the result is at most
         // a 9-gon and when triangulated, at most seven triangles.
-        let mut verts_in = Vec::with_capacity(9);
-        let mut verts_out = Vec::with_capacity(9);
-        let mut tris_out = Vec::with_capacity(7);
+        let mut verts_in = Vec::with_capacity_in(9, ctx.allocator);
+        let mut verts_out = Vec::with_capacity_in(9, ctx.allocator);
+        let mut tris_out = Vec::with_capacity_in(7, ctx.allocator);
 
         let mut tris_in = tris.into_iter();
         // TODO Could use a custom named iterator type
