@@ -43,7 +43,7 @@ pub type Batch<'a, Shd> = super::Batch<
     (),
     Shd,
     (),
-    Context,
+    Context<'a>,
 >;
 
 //

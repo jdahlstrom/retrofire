@@ -45,7 +45,7 @@ macro_rules! update {
     }};
 }
 
-impl Batch<(), (), (), (), (), Context> {
+impl Batch<(), (), (), (), (), Context<'static>> {
     pub fn new() -> Self {
         Self::default()
     }
@@ -122,10 +122,10 @@ impl<Prims, Verts, Uni, Shd, Tgt, Ctx> Batch<Prims, Verts, Uni, Shd, Tgt, Ctx> {
 
     /// Sets the rendering context.
     #[must_use]
-    pub fn context(
+    pub fn context<'a>(
         self,
-        ctx: &Context,
-    ) -> Batch<Prims, Verts, Uni, Shd, Tgt, &Context> {
+        ctx: &'a Context<'a>,
+    ) -> Batch<Prims, Verts, Uni, Shd, Tgt, &'a Context<'a>> {
         update!(ctx; self verts prims uniform shader viewport target)
     }
 }
@@ -133,7 +133,7 @@ impl<Prims, Verts, Uni, Shd, Tgt, Ctx> Batch<Prims, Verts, Uni, Shd, Tgt, Ctx> {
 impl<Prims, Verts, Uni, Shd, Tgt, Ctx> Batch<Prims, Verts, Uni, Shd, Tgt, Ctx> {
     /// Renders this batch of geometry.
     #[rustfmt::skip]
-    pub fn render<Prim, Vtx, Var>(&mut self)
+    pub fn render<'a, Prim, Vtx, Var>(&mut self)
     where
         Var: Vary,
         Prim: Render<Var, Clip: Clip> + Clone,
@@ -145,7 +145,7 @@ impl<Prims, Verts, Uni, Shd, Tgt, Ctx> Batch<Prims, Verts, Uni, Shd, Tgt, Ctx> {
         Uni: Copy,
         Shd: Shader<Vtx, Var, Uni>,
         Tgt: Target,
-        Ctx: Borrow<Context>
+        Ctx: Borrow<Context<'a>>
     {
         let Self {
             prims, verts, shader, uniform, viewport, target, ctx,
@@ -189,7 +189,7 @@ impl<Vtx, Uni, Shd, Tgt, Ctx>
 //
 
 impl<A, B> From<Mesh<A, B>>
-    for Batch<Vec<Tri<usize>>, Vec<Vertex3<A, B>>, (), (), (), Context>
+    for Batch<Vec<Tri<usize>>, Vec<Vertex3<A, B>>, (), (), (), Context<'_>>
 {
     fn from(m: Mesh<A, B>) -> Self {
         Batch::new().primitives(m.faces).vertices(m.verts)
@@ -197,7 +197,7 @@ impl<A, B> From<Mesh<A, B>>
 }
 
 impl<'a, A, B> From<&'a Mesh<A, B>>
-    for Batch<&'a [Tri<usize>], &'a [Vertex3<A, B>], (), (), (), Context>
+    for Batch<&'a [Tri<usize>], &'a [Vertex3<A, B>], (), (), (), Context<'_>>
 {
     fn from(m: &'a Mesh<A, B>) -> Self {
         Batch::new()

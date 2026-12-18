@@ -6,7 +6,7 @@
 //! geometric shapes such as triangles.
 
 use alloc::vec::Vec;
-use core::fmt::Debug;
+use core::{alloc::Allocator, fmt::Debug};
 
 use crate::geom::Vertex;
 use crate::math::{
@@ -157,13 +157,13 @@ pub fn render<Prim, Vtx: Clone, Var, Uni: Copy, Shd>(
     let stats = Stats::start_call(prims.len(), verts.len());
 
     // 1. Vertex shader: transform vertices to clip space
-    let verts = vertex_transform(shader, uniform, verts);
+    let verts = vertex_transform(shader, uniform, verts, ctx.allocator);
 
     // 2. Primitive assembly: map vertex indices to actual vertices
-    let prims = primitive_assembly(prims, &verts);
+    let prims = primitive_assembly(prims, &verts, ctx.allocator);
 
     // 3. Clipping: clip against the view frustum
-    let clipped = Clip::clip(prims, &view_frustum::PLANES);
+    let clipped = Clip::clip(prims, &view_frustum::PLANES, ctx);
 
     // 4. Rasterize: Turn visible primitives to fragments
     #[allow(unused_variables)]
@@ -226,34 +226,46 @@ where
 }
 
 #[inline]
-fn primitive_assembly<Prim: Render<Var> + Clone, Var: Vary>(
+fn primitive_assembly<
+    Prim: Render<Var> + Clone,
+    Var: Vary,
+    Alloc: Allocator,
+>(
     prims: &[Prim],
     verts: &[ClipVert<Var>],
-) -> Vec<Prim::Clip> {
-    prims
-        .iter()
-        .cloned()
-        .map(|prim| Prim::inline(prim, verts))
-        .collect::<Vec<_>>()
+    alloc: Alloc,
+) -> Vec<Prim::Clip, Alloc> {
+    let mut res = Vec::with_capacity_in(prims.len(), alloc);
+    res.extend(
+        prims
+            .iter()
+            .cloned()
+            .map(|prim| Prim::inline(prim, verts)),
+    );
+    res
 }
 
 #[inline]
-fn vertex_transform<Shd, Vtx: Clone, Var: Vary, Uni: Copy>(
+fn vertex_transform<Shd, Vtx: Clone, Var: Vary, Uni: Copy, Alloc: Allocator>(
     shader: &Shd,
     uniform: Uni,
     verts: &[Vtx],
-) -> Vec<ClipVert<Var>>
+    alloc: Alloc,
+) -> Vec<ClipVert<Var>, Alloc>
 where
     Shd: VertexShader<Vtx, Uni, Output = Vertex<ProjVec3, Var>>,
 {
-    verts
-        // verts is borrowed, can't consume
-        .iter()
-        // TODO Pass vertex as ref to shader
-        .cloned()
-        .map(|v| shader.shade_vertex(v, uniform))
-        .map(ClipVert::new)
-        .collect()
+    let mut res = Vec::with_capacity_in(verts.len(), alloc);
+    res.extend(
+        verts
+            // verts is borrowed, can't consume
+            .iter()
+            // TODO Pass vertex as ref to shader
+            .cloned()
+            .map(|v| shader.shade_vertex(v, uniform))
+            .map(ClipVert::new),
+    );
+    res
 }
 
 fn depth_sort<P: Render<V>, V: Vary>(prims: &mut [P::Clip], d: DepthSort) {

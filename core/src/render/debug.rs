@@ -33,7 +33,7 @@ pub type DbgBatch<B> = super::Batch<
     (),
     Shader,
     (),
-    Context,
+    Context<'static>,
 >;
 
 /// Returns a color visualizing the direction of a vector.
