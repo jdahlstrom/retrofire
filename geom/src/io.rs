@@ -37,19 +37,24 @@
 //! f 1//7 2//4 3//8
 //! ```
 
-use alloc::{
-    collections::BTreeMap,
-    io::{BufReader, Read},
-    string::String,
-    vec::Vec,
-};
+use alloc::{collections::BTreeMap, string::String, vec::Vec};
 use core::{
     fmt::{self, Display, Formatter},
-    io,
     num::{ParseFloatError, ParseIntError},
 };
+
 #[cfg(feature = "std")]
 use std::{fs::File, path::Path};
+
+cfg_select! {
+    feature = "core_io" => {
+        use alloc::io::{self, BufReader, Read};
+    }
+    feature = "std" => {
+        use std::io::{self, BufReader, Read};
+    }
+    _ => {}
+}
 
 use retrofire_core::{
     geom::{Mesh, Normal3, Tri, mesh::Builder, vertex},
@@ -62,8 +67,8 @@ use Error::*;
 /// Represents errors that may occur during reading OBJ data.
 #[derive(Debug)]
 pub enum Error {
-    //#[cfg(feature = "std")]
     /// An input/output error while reading from a [`Read`].
+    #[cfg(any(feature = "std", feature = "core_io"))]
     Io(io::Error),
     /// An item that is not a face, vertex, texture coordinate, or normal.
     UnsupportedItem(Vec<u8>),
@@ -116,7 +121,7 @@ where
 ///
 /// # Errors
 /// Returns [`Error`] if I/O or OBJ parsing fails.
-//#[cfg(feature = "std")]
+#[cfg(any(feature = "std", feature = "core_io"))]
 pub fn read_obj<A>(input: impl Read) -> Result<Builder<A>>
 where
     Builder<A>: TryFrom<Obj, Error = Error>,
@@ -381,7 +386,7 @@ fn parse_indices(param: &str) -> Result<Indices> {
 impl Display for Error {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
         match self {
-            //#[cfg(feature = "std")]
+            #[cfg(any(feature = "std", feature = "core_io"))]
             Io(e) => write!(f, "I/O error: {e}"),
             UnsupportedItem(item) => {
                 f.write_str("unsupported item type: '")?;
@@ -402,7 +407,7 @@ impl Display for Error {
 
 impl core::error::Error for Error {
     fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
-        #[cfg(feature = "std")]
+        #[cfg(any(feature = "std", feature = "core_io"))]
         if let Io(e) = self {
             return Some(e);
         }
@@ -410,7 +415,7 @@ impl core::error::Error for Error {
     }
 }
 
-//#[cfg(feature = "std")]
+#[cfg(any(feature = "std", feature = "core_io"))]
 impl From<io::Error> for Error {
     fn from(e: io::Error) -> Self {
         Io(e)
@@ -679,7 +684,7 @@ v 0.0 -2.0 0.0
     }
 
     #[test]
-    //#[cfg(feature = "std")]
+    #[cfg(feature = "core_io")]
     fn io_error() {
         struct R(bool);
         impl Read for R {

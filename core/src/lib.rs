@@ -46,7 +46,7 @@
 //! ```
 
 #![no_std]
-#![feature(core_io)]
+#![cfg_attr(feature = "core_io", feature(alloc_io))]
 
 #[cfg(feature = "std")]
 extern crate std;

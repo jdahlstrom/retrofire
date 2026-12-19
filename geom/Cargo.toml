@@ -25,7 +25,10 @@ documentation.workspace = true
 retrofire-core = { version = "0.4.0", path = "../core", default-features = false }
 
 [features]
+# Enables I/O.
 std = ["retrofire-core/std"]
+# Enables I/O via the unstable core_io feature, for nightly compilers only.
+core_io = ["retrofire-core/core_io"]
 
 [lints]
 workspace = true

@@ -1,5 +1,5 @@
 #![no_std]
-#![feature(alloc_io, core_io)]
+#![cfg_attr(feature = "core_io", feature(alloc_io))]
 
 extern crate alloc;
 extern crate core;

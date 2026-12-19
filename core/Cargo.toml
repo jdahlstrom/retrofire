@@ -30,6 +30,10 @@ std = ["fp"]
 libm = ["fp", "dep:libm"]
 # Use fp functions from the micromath crate.
 mm = ["fp", "dep:micromath"]
+
+# Use unstable core_io feature, nightly compiler only!
+core_io = []
+
 # For internal use only.
 fp = []
 
