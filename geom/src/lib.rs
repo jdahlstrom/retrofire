@@ -1,4 +1,5 @@
 #![no_std]
+#![feature(alloc_io, core_io)]
 
 extern crate alloc;
 extern crate core;

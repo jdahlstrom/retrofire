@@ -37,17 +37,19 @@
 //! f 1//7 2//4 3//8
 //! ```
 
-use alloc::{collections::BTreeMap, string::String, vec::Vec};
+use alloc::{
+    collections::BTreeMap,
+    io::{BufReader, Read},
+    string::String,
+    vec::Vec,
+};
 use core::{
     fmt::{self, Display, Formatter},
+    io,
     num::{ParseFloatError, ParseIntError},
 };
 #[cfg(feature = "std")]
-use std::{
-    fs::File,
-    io::{BufReader, Read},
-    path::Path,
-};
+use std::{fs::File, path::Path};
 
 use retrofire_core::{
     geom::{Mesh, Normal3, Tri, mesh::Builder, vertex},
@@ -60,9 +62,9 @@ use Error::*;
 /// Represents errors that may occur during reading OBJ data.
 #[derive(Debug)]
 pub enum Error {
-    #[cfg(feature = "std")]
+    //#[cfg(feature = "std")]
     /// An input/output error while reading from a [`Read`].
-    Io(std::io::Error),
+    Io(io::Error),
     /// An item that is not a face, vertex, texture coordinate, or normal.
     UnsupportedItem(Vec<u8>),
     /// Unexpected end of line or input.
@@ -114,7 +116,7 @@ where
 ///
 /// # Errors
 /// Returns [`Error`] if I/O or OBJ parsing fails.
-#[cfg(feature = "std")]
+//#[cfg(feature = "std")]
 pub fn read_obj<A>(input: impl Read) -> Result<Builder<A>>
 where
     Builder<A>: TryFrom<Obj, Error = Error>,
@@ -379,7 +381,7 @@ fn parse_indices(param: &str) -> Result<Indices> {
 impl Display for Error {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
         match self {
-            #[cfg(feature = "std")]
+            //#[cfg(feature = "std")]
             Io(e) => write!(f, "I/O error: {e}"),
             UnsupportedItem(item) => {
                 f.write_str("unsupported item type: '")?;
@@ -408,9 +410,9 @@ impl core::error::Error for Error {
     }
 }
 
-#[cfg(feature = "std")]
-impl From<std::io::Error> for Error {
-    fn from(e: std::io::Error) -> Self {
+//#[cfg(feature = "std")]
+impl From<io::Error> for Error {
+    fn from(e: io::Error) -> Self {
         Io(e)
     }
 }
@@ -677,19 +679,17 @@ v 0.0 -2.0 0.0
     }
 
     #[test]
-    #[cfg(feature = "std")]
+    //#[cfg(feature = "std")]
     fn io_error() {
-        use std::io::ErrorKind;
-
         struct R(bool);
         impl Read for R {
-            fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+            fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
                 if self.0 {
                     self.0 = false;
                     buf[..1].copy_from_slice(b"t");
                     Ok(7)
                 } else {
-                    Err(ErrorKind::BrokenPipe.into())
+                    Err(io::ErrorKind::BrokenPipe.into())
                 }
             }
         }
@@ -697,7 +697,7 @@ v 0.0 -2.0 0.0
         let result = read_obj::<()>(R(true));
 
         if let Err(Io(e)) = result {
-            assert_eq!(e.kind(), ErrorKind::BrokenPipe);
+            assert_eq!(e.kind(), io::ErrorKind::BrokenPipe);
         } else {
             panic!("result should be Err(Io), was: {result:?}")
         }
