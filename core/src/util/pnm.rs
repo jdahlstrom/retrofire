@@ -17,17 +17,25 @@ use core::{
     fmt::{self, Debug, Display, Formatter},
     num::{IntErrorKind, ParseIntError, TryFromIntError},
 };
+
+cfg_select! {
+    feature = "core_io" => {
+        use alloc::io::{self, BufReader, BufWriter, Read};
+    }
+    feature = "std" => {
+        use std::io::{self, BufReader, BufWriter, Read};
+    }
+    _ => {}
+}
+
 #[cfg(feature = "std")]
-use std::{
-    fs::File,
-    io::{self, BufReader, BufWriter, Read},
-    path::Path,
-};
+use std::{fs::File, path::Path};
 
 use crate::math::{Color3, color::gray};
 
-#[cfg(feature = "std")]
+#[cfg(feature = "io")]
 use super::{AsSlice2, IntoPixel, pixfmt::Rgb888};
+
 use super::{Buf2, Dims};
 
 use Error::*;
@@ -66,7 +74,7 @@ enum Format {
 #[derive(Debug, Eq, PartialEq)]
 pub enum Error {
     /// An I/O error occurred.
-    #[cfg(feature = "std")]
+    #[cfg(feature = "io")]
     Io(io::ErrorKind),
     /// Unsupported magic number.
     Unsupported([u8; 2]),
@@ -99,7 +107,7 @@ pub fn load_pnm(path: impl AsRef<Path>) -> Result<Buf2<Color3>> {
 ///
 /// # Errors
 /// Returns [`pnm::Error`][Error] in case of an I/O error or invalid PNM image.
-#[cfg(feature = "std")]
+#[cfg(feature = "io")]
 pub fn read_pnm(input: impl Read) -> Result<Buf2<Color3>> {
     let input = BufReader::new(input);
     parse_pnm(input.bytes().map_while(io::Result::ok))
@@ -207,7 +215,7 @@ where
 ///
 /// # Errors
 /// Returns [`std::io::Error`] if an error occurs while writing.
-#[cfg(feature = "std")]
+#[cfg(feature = "io")]
 pub fn write_ppm<D>(mut out: impl io::Write, data: D) -> io::Result<()>
 where
     D: AsSlice2,
@@ -285,7 +293,7 @@ impl Header {
     }
     /// Writes `self` to `dest` as a valid PNM header,
     /// including a trailing newline.
-    #[cfg(feature = "std")]
+    #[cfg(feature = "io")]
     fn write(&self, mut dest: impl io::Write) -> io::Result<()> {
         let Self { format, dims: Dims(w, h), max } = *self;
         let max: &dyn Display = match format {
@@ -334,7 +342,7 @@ impl core::error::Error for Error {}
 impl Display for Error {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
         match *self {
-            #[cfg(feature = "std")]
+            #[cfg(feature = "io")]
             Io(kind) => write!(f, "i/o error {kind}"),
             Unsupported([c, d]) => {
                 use fmt::Write;
@@ -362,7 +370,7 @@ impl From<TryFromIntError> for Error {
         InvalidNumber
     }
 }
-#[cfg(feature = "std")]
+#[cfg(feature = "io")]
 impl From<io::Error> for Error {
     fn from(e: io::Error) -> Self {
         Io(e.kind())
@@ -514,7 +522,7 @@ mod tests {
         assert_eq!(parse_pnm(data).err(), Some(UnexpectedEnd));
     }
 
-    #[cfg(feature = "std")]
+    #[cfg(feature = "io")]
     #[test]
     fn write_header_p1() {
         let mut out = Vec::new();
@@ -527,7 +535,7 @@ mod tests {
         assert_eq!(&out, b"P1 123 456 \n");
     }
 
-    #[cfg(feature = "std")]
+    #[cfg(feature = "io")]
     #[test]
     fn write_header_p6() {
         let mut out = Vec::new();
@@ -613,7 +621,7 @@ mod tests {
         assert_eq!(buf[1usize], [rgb(0x67, 0x78, 0x89), rgb(0x9A, 0xAB, 0xBC)]);
     }
 
-    #[cfg(feature = "std")]
+    //#[cfg(feature = "std")]
     #[test]
     fn write_ppm() {
         use alloc::vec;
