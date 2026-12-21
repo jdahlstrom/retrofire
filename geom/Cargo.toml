@@ -26,9 +26,12 @@ retrofire-core = { version = "0.4.0", path = "../core", default-features = false
 
 [features]
 # Enables I/O.
-std = ["retrofire-core/std"]
+std = ["io", "retrofire-core/std"]
 # Enables I/O via the unstable core_io feature, for nightly compilers only.
-core_io = ["retrofire-core/core_io"]
+core_io = ["io", "retrofire-core/core_io"]
+
+# Internal use only.
+io = ["retrofire-core/io"]
 
 [lints]
 workspace = true

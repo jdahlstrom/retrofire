@@ -68,7 +68,7 @@ use Error::*;
 #[derive(Debug)]
 pub enum Error {
     /// An input/output error while reading from a [`Read`].
-    #[cfg(any(feature = "std", feature = "core_io"))]
+    #[cfg(feature = "io")]
     Io(io::Error),
     /// An item that is not a face, vertex, texture coordinate, or normal.
     UnsupportedItem(Vec<u8>),
@@ -121,7 +121,7 @@ where
 ///
 /// # Errors
 /// Returns [`Error`] if I/O or OBJ parsing fails.
-#[cfg(any(feature = "std", feature = "core_io"))]
+#[cfg(feature = "io")]
 pub fn read_obj<A>(input: impl Read) -> Result<Builder<A>>
 where
     Builder<A>: TryFrom<Obj, Error = Error>,
@@ -386,7 +386,7 @@ fn parse_indices(param: &str) -> Result<Indices> {
 impl Display for Error {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
         match self {
-            #[cfg(any(feature = "std", feature = "core_io"))]
+            #[cfg(feature = "io")]
             Io(e) => write!(f, "I/O error: {e}"),
             UnsupportedItem(item) => {
                 f.write_str("unsupported item type: '")?;
@@ -407,15 +407,15 @@ impl Display for Error {
 
 impl core::error::Error for Error {
     fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
-        #[cfg(any(feature = "std", feature = "core_io"))]
-        if let Io(e) = self {
-            return Some(e);
+        match self {
+            #[cfg(feature = "io")]
+            Io(e) => Some(e),
+            _ => None,
         }
-        None
     }
 }
 
-#[cfg(any(feature = "std", feature = "core_io"))]
+#[cfg(feature = "io")]
 impl From<io::Error> for Error {
     fn from(e: io::Error) -> Self {
         Io(e)
